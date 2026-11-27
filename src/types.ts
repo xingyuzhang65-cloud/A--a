@@ -6,6 +6,7 @@ export interface Waybill {
   clientName: string; // 客户简称
   fbaNo: string; // FBA单号
   waybillNo: string; // 运单号
+  customerOrderNo?: string; // 客户单号
   destination: string; // 目的地
   declarationType: string; // 报关方式
   tradeMode: string; // 贸易方式 (9610/9710/9810/0110/1039)

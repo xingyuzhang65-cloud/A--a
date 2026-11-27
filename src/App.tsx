@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ReservedWarehouse from './components/ReservedWarehouse';
 import Sidebar from './components/Sidebar';
 import FinancePage from './components/finance/FinancePage';
 import ReceivablesPage from './components/finance/ReceivablesPage';
@@ -20,10 +21,12 @@ import { ShieldCheck, Info, Package, RefreshCw, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { appendTradeModeLog, seedTradeModeLogs } from './components/TradeModeLogModal';
 
+const linkedTabs = ['instruction-list', 'instruction-management', 'staging-management', 'intercept-management', 'finance-approval', 'finance-fees', 'finance-receivables', 'finance-statements', 'reserved-warehouse'];
+
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>(() => {
     const hashTab = window.location.hash.slice(1);
-    return ['instruction-list', 'instruction-management', 'staging-management', 'intercept-management', 'finance-approval', 'finance-fees', 'finance-receivables', 'finance-statements'].includes(hashTab) ? hashTab : 'waybills';
+    return linkedTabs.includes(hashTab) ? hashTab : 'waybills';
   });
   const [globalNav, setGlobalNav] = useState<string>(() => window.location.hash.startsWith('#finance-') ? 'finance-manage' : 'waybill-manage');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -31,14 +34,14 @@ export default function App() {
   const navigateTab = (tab: string) => {
     setCurrentTab(tab);
     setGlobalNav(tab.startsWith('management-') ? 'admin-center' : tab.startsWith('finance-') ? 'finance-manage' : 'waybill-manage');
-    const hash = ['instruction-list', 'instruction-management', 'staging-management', 'intercept-management', 'finance-approval', 'finance-fees', 'finance-receivables', 'finance-statements'].includes(tab) ? `#${tab}` : '';
+    const hash = linkedTabs.includes(tab) ? `#${tab}` : '';
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
   };
 
   useEffect(() => {
     const handleHashChange = () => {
       const hashTab = window.location.hash.slice(1);
-      if (['instruction-list', 'instruction-management', 'staging-management', 'intercept-management', 'finance-approval', 'finance-fees', 'finance-receivables', 'finance-statements'].includes(hashTab)) {
+      if (linkedTabs.includes(hashTab)) {
         setCurrentTab(hashTab);
         setGlobalNav(hashTab.startsWith('finance-') ? 'finance-manage' : 'waybill-manage');
       } else if (!window.location.hash) {
@@ -104,6 +107,17 @@ export default function App() {
       setUsers(DEFAULT_MANAGEMENT_USERS);
       localStorage.setItem('ans_users', JSON.stringify(DEFAULT_MANAGEMENT_USERS));
     }
+    const syncWaybills = (event: StorageEvent) => {
+      if (event.key !== 'ans_waybills' || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue);
+        if (Array.isArray(parsed)) setWaybills(parsed);
+      } catch {
+        // Keep the last valid waybill data when another tab writes unreadable data.
+      }
+    };
+    window.addEventListener('storage', syncWaybills);
+    return () => window.removeEventListener('storage', syncWaybills);
   }, []);
 
   // Sync to Storage on alterations
@@ -306,9 +320,16 @@ export default function App() {
             <button className="px-3.5 h-8 text-xs font-semibold rounded-md border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-700 flex items-center gap-1.5">
               预报下单 <span className="text-[10px] text-slate-400">×</span>
             </button>
-            <button className="px-3.5 h-8 text-xs font-semibold rounded-md border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-700 flex items-center gap-1.5">
-              预留仓 <span className="text-[10px] text-slate-400">×</span>
-            </button>
+            {currentTab === 'reserved-warehouse' ? (
+              <div className="px-4 h-8 text-xs font-bold rounded-md flex items-center gap-2.5 bg-[#5c67f2] text-white shadow-sm shrink-0">
+                预留仓
+                <button type="button" aria-label="关闭预留仓页签" onClick={() => navigateTab('waybills')} className="opacity-70 hover:opacity-100">×</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => navigateTab('reserved-warehouse')} className="px-3.5 h-8 text-xs font-semibold rounded-md border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-700 shrink-0">
+                预留仓
+              </button>
+            )}
             <button onClick={() => navigateTab('waybills')} className={`px-4 h-8 text-xs font-bold rounded-md flex items-center gap-1.5 transition-all ${
               currentTab === 'waybills'
                 ? 'bg-[#5c67f2] text-white shadow-sm'
@@ -383,6 +404,8 @@ export default function App() {
               <motion.div key="staging-management" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="h-full min-h-[500px]">
                 <OverseasPage view="storage" waybills={waybills} />
               </motion.div>
+            ) : currentTab === 'reserved-warehouse' ? (
+              <ReservedWarehouse waybills={waybills} />
             ) : currentTab === 'waybills' ? (
               <motion.div
                 initial={{ opacity: 0, y: 15 }}

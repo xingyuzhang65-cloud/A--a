@@ -14,6 +14,7 @@ const initialWaybill = (): Omit<Waybill, 'id' | 'idx' | 'createTime'> => ({
   clientName: '飞洋电商',
   fbaNo: '',
   waybillNo: '',
+  customerOrderNo: '',
   destination: 'US-ONT8',
   declarationType: '买单报关',
   tradeMode: '9610',
@@ -54,6 +55,7 @@ export default function AddEditModal({ isOpen, onClose, onSave, editingWaybill }
         clientName: editingWaybill.clientName || '飞洋电商',
         fbaNo: editingWaybill.fbaNo || '',
         waybillNo: editingWaybill.waybillNo || '',
+        customerOrderNo: editingWaybill.customerOrderNo || '',
         destination: editingWaybill.destination || 'US-ONT8',
         declarationType: editingWaybill.declarationType || '买单报关',
         tradeMode: editingWaybill.tradeMode || '9610',
@@ -179,6 +181,12 @@ export default function AddEditModal({ isOpen, onClose, onSave, editingWaybill }
                   className="px-3 py-2 text-xs border border-slate-200 rounded focus:border-[#5c67f2] focus:outline-none"
                   placeholder="ANSU2026..."
                 />
+              </div>
+
+              <div className="flex flex-col">
+                <label htmlFor="waybill-customer-order-no" className="text-xs text-slate-500 font-semibold mb-1">客户单号</label>
+                <input id="waybill-customer-order-no" name="customerOrderNo" value={formData.customerOrderNo ?? ''} onChange={handleChange}
+                  className="px-3 py-2 text-xs border border-slate-200 rounded focus:border-[#5c67f2] focus:outline-none" />
               </div>
 
               <div className="flex flex-col">

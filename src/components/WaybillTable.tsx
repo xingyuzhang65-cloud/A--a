@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Waybill, WaybillStatus } from '../types';
 import {
   Edit3, Trash2, CheckCircle, FileText, Settings, AlertTriangle,
-  ChevronRight, ChevronLeft, PackageCheck, Clock
+  ChevronRight, ChevronLeft, PackageCheck, Clock, Copy
 } from 'lucide-react';
 import TradeModeLogModal from './TradeModeLogModal';
 
@@ -23,6 +23,40 @@ interface WaybillTableProps {
 
 type SortField = 'clientName' | 'destination' | 'channel' | 'eta' | 'declarationValue' | null;
 type SortOrder = 'asc' | 'desc';
+
+function CopyableWaybillNumber({ number }: { number: string }) {
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [feedback, setFeedback] = useState<'copied' | 'selected' | ''>('');
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(number);
+      setFeedback('copied');
+    } catch {
+      const selection = window.getSelection();
+      if (!selection || !textRef.current) return;
+      const range = document.createRange();
+      range.selectNodeContents(textRef.current);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      setFeedback('selected');
+    }
+  }
+
+  if (!number) return <>—</>;
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap" onDoubleClick={event => event.stopPropagation()}>
+      <span ref={textRef} className="select-text cursor-text" title="双击复制运单号" onDoubleClick={() => void copy()}>{number}</span>
+      <button type="button" className="rounded p-1 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600"
+        aria-label={`复制运单号 ${number}`} title={feedback === 'copied' ? '已复制' : '复制运单号'} onClick={() => void copy()}>
+        {feedback === 'copied' ? <CheckCircle className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+      </button>
+      <span role="status" className={feedback === 'selected' ? 'text-xs font-normal text-slate-600' : 'sr-only'}>
+        {feedback === 'copied' ? '运单号已复制' : feedback === 'selected' ? '已选中，按 Ctrl+C 复制' : ''}
+      </span>
+    </span>
+  );
+}
 
 export default function WaybillTable({
   waybills,
@@ -478,7 +512,9 @@ export default function WaybillTable({
                   </td>
                   <td className="px-4 py-3.5 font-semibold text-slate-900">{w.clientName}</td>
                   <td className="px-4 py-3.5 font-mono text-xs text-slate-500">{w.fbaNo || '-'}</td>
-                  <td className="px-4 py-3.5 font-semibold text-indigo-600 font-mono tracking-wide">{w.waybillNo}</td>
+                  <td className="px-4 py-3.5 font-semibold text-indigo-600 font-mono tracking-wide">
+                    <CopyableWaybillNumber number={w.waybillNo} />
+                  </td>
                   <td className="px-4 py-3.5">
                     <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded font-mono text-xs border border-slate-200">
                       {w.destination}
@@ -694,7 +730,7 @@ export default function WaybillTable({
                 <div className="grid grid-cols-3 gap-x-8 gap-y-[22px] text-[15px] leading-5 text-slate-900">
                   <div className="text-center">
                     <span className="font-bold text-orange-500">运单号：</span>
-                    <strong className="font-bold text-orange-500">{viewingWaybill.waybillNo}</strong>
+                    <strong className="font-bold text-orange-500"><CopyableWaybillNumber number={viewingWaybill.waybillNo} /></strong>
                   </div>
                   <div className="text-center">
                     <span className="font-bold text-orange-500">起运地：</span>
