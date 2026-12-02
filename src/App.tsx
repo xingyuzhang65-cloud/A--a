@@ -12,6 +12,7 @@ import AddUserModal from './components/AddUserModal';
 import AssistantBot from './components/AssistantBot';
 import InvoiceModal from './components/InvoiceModal';
 import ManagementCenter, { DEFAULT_MANAGEMENT_USERS } from './components/ManagementCenter';
+import CustomerManagement from './components/customers/CustomerManagement';
 import InstructionManagement from './components/InstructionManagement';
 import OverseasPage from './components/overseas/OverseasPage';
 import InterceptManagement from './components/overseas/InterceptManagement';
@@ -21,19 +22,25 @@ import { ShieldCheck, Info, Package, RefreshCw, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { appendTradeModeLog, seedTradeModeLogs } from './components/TradeModeLogModal';
 
-const linkedTabs = ['instruction-list', 'instruction-management', 'staging-management', 'intercept-management', 'finance-approval', 'finance-fees', 'finance-receivables', 'finance-statements', 'reserved-warehouse'];
+const linkedTabs = ['instruction-list', 'instruction-management', 'staging-management', 'intercept-management', 'finance-approval', 'finance-fees', 'finance-receivables', 'finance-statements', 'reserved-warehouse', 'management-customers'];
+
+function navForTab(tab: string) {
+  if (tab.startsWith('management-')) return 'admin-center';
+  if (tab.startsWith('finance-')) return 'finance-manage';
+  return 'waybill-manage';
+}
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>(() => {
     const hashTab = window.location.hash.slice(1);
     return linkedTabs.includes(hashTab) ? hashTab : 'waybills';
   });
-  const [globalNav, setGlobalNav] = useState<string>(() => window.location.hash.startsWith('#finance-') ? 'finance-manage' : 'waybill-manage');
+  const [globalNav, setGlobalNav] = useState<string>(() => navForTab(currentTab));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
   const navigateTab = (tab: string) => {
     setCurrentTab(tab);
-    setGlobalNav(tab.startsWith('management-') ? 'admin-center' : tab.startsWith('finance-') ? 'finance-manage' : 'waybill-manage');
+    setGlobalNav(navForTab(tab));
     const hash = linkedTabs.includes(tab) ? `#${tab}` : '';
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
   };
@@ -43,7 +50,7 @@ export default function App() {
       const hashTab = window.location.hash.slice(1);
       if (linkedTabs.includes(hashTab)) {
         setCurrentTab(hashTab);
-        setGlobalNav(hashTab.startsWith('finance-') ? 'finance-manage' : 'waybill-manage');
+        setGlobalNav(navForTab(hashTab));
       } else if (!window.location.hash) {
         setCurrentTab('waybills');
         setGlobalNav('waybill-manage');
@@ -357,7 +364,13 @@ export default function App() {
               </div>
             )}
             {currentTab.startsWith('finance-') && <div className="px-4 h-8 text-xs font-bold rounded-md flex items-center gap-2.5 bg-[#5c67f2] text-white shadow-sm shrink-0">{{'finance-approval':'指令费用审批','finance-fees':'指令费用明细','finance-receivables':'应收费用','finance-statements':'应收对账单'}[currentTab]}<button aria-label="关闭财务页签" onClick={() => navigateTab('instruction-list')}>×</button></div>}
-            {globalNav === 'admin-center' && (
+            {currentTab === 'management-customers' && (
+              <div className="px-4 h-8 text-xs font-bold rounded-md flex items-center gap-2.5 bg-[#5c67f2] text-white shadow-sm shrink-0">
+                客户管理
+                <button type="button" aria-label="关闭客户管理页签" onClick={() => navigateTab('management-org')}>×</button>
+              </div>
+            )}
+            {globalNav === 'admin-center' && currentTab !== 'management-customers' && (
               <>
                 <button className="px-3.5 h-8 text-xs font-semibold rounded-md border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-700 flex items-center gap-1.5">
                   角色与权限 <span className="text-[10px] text-slate-400">×</span>
@@ -376,12 +389,16 @@ export default function App() {
         </div>
 
         {/* Dynamic View container */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className={currentTab === 'management-customers'
+          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto p-4 lg:p-6'
+          : 'flex-1 overflow-y-auto p-6 space-y-4'}>
           <AnimatePresence>
             {currentTab === 'finance-receivables' || currentTab === 'finance-statements' ? (
               <div key={currentTab}><ReceivablesPage mode={currentTab === 'finance-statements' ? 'statements' : 'receivables'}/></div>
             ) : currentTab === 'finance-approval' || currentTab === 'finance-fees' ? (
               <FinancePage mode={currentTab === 'finance-fees' ? 'fees' : 'approvals'} />
+            ) : currentTab === 'management-customers' ? (
+              <CustomerManagement key="management-customers" />
             ) : globalNav === 'admin-center' ? (
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
